@@ -83,6 +83,17 @@ if (!is.null(opt$outgroup)) {
 tree1 <- ladderize(tree1)
 tree2 <- ladderize(tree2)
 
+# Remove 'Root' labels from node labels if they exist
+if (!is.null(tree1$node.label)) {
+  # Remove 'Root' labels (case insensitive)
+  tree1$node.label[which(tolower(tree1$node.label) == "root")] <- ""
+}
+
+if (!is.null(tree2$node.label)) {
+  # Remove 'Root' labels (case insensitive)
+  tree2$node.label[which(tolower(tree2$node.label) == "root")] <- ""
+}
+
 # Create tanglegram with rotation to minimize crossings
 hp.cophylo <- cophylo(tree1, tree2, rotate=TRUE)
 
@@ -110,7 +121,7 @@ if (output_format == "pdf") {
 }
 
 # Adjust margins to accommodate titles
-par(oma=c(5.1, 4.1, 8.1, 2.1))  # Increase top margin (default is 4.1)
+par(oma=c(5.1, 4.1, 8.1, 2.1))  # Increase top margin
 
 # Plot tanglegram with customizable parameters
 plot(hp.cophylo, 
@@ -121,24 +132,48 @@ plot(hp.cophylo,
      fsize=opt$tip_size,
      lwd=opt$branch_width)
 
-# Add node labels if requested
+# Add node labels if requested - with proper checking
 if (opt$show_nodes) {
-  edgelabels.cophylo(
-    hp.cophylo$trees[[1]]$node.label[2:hp.cophylo$trees[[1]]$Nnode],
-    edge=sapply(2:hp.cophylo$trees[[1]]$Nnode+Ntip(hp.cophylo$trees[[1]]),
-                function(n,e) which(e==n), e=hp.cophylo$trees[[1]]$edge[,2]),
-    frame="none", cex=opt$node_size)
+  # Check if tree1 has node labels and they're not all empty
+  if (!is.null(hp.cophylo$trees[[1]]$node.label) && 
+      length(hp.cophylo$trees[[1]]$node.label) > 1 && 
+      any(nzchar(hp.cophylo$trees[[1]]$node.label[2:length(hp.cophylo$trees[[1]]$node.label)]))) {
+    
+    # Filter out empty labels and get corresponding edges
+    node_labels1 <- hp.cophylo$trees[[1]]$node.label[2:hp.cophylo$trees[[1]]$Nnode]
+    non_empty_indices1 <- which(nzchar(node_labels1))
+    
+    if (length(non_empty_indices1) > 0) {
+      edgelabels.cophylo(
+        node_labels1[non_empty_indices1],
+        edge=sapply((2:hp.cophylo$trees[[1]]$Nnode)[non_empty_indices1] + Ntip(hp.cophylo$trees[[1]]),
+                    function(n,e) which(e==n), e=hp.cophylo$trees[[1]]$edge[,2]),
+        frame="none", cex=opt$node_size, adj=c(0.5, -0.5))
+    }
+  }
   
-  edgelabels.cophylo(
-    hp.cophylo$trees[[2]]$node.label[2:hp.cophylo$trees[[2]]$Nnode],
-    edge=sapply(2:hp.cophylo$trees[[2]]$Nnode+Ntip(hp.cophylo$trees[[2]]),
-                function(n,e) which(e==n), e=hp.cophylo$trees[[2]]$edge[,2]),
-    frame="none", which="right", cex=opt$node_size)
+  # Check if tree2 has node labels and they're not all empty
+  if (!is.null(hp.cophylo$trees[[2]]$node.label) && 
+      length(hp.cophylo$trees[[2]]$node.label) > 1 && 
+      any(nzchar(hp.cophylo$trees[[2]]$node.label[2:length(hp.cophylo$trees[[2]]$node.label)]))) {
+    
+    # Filter out empty labels and get corresponding edges
+    node_labels2 <- hp.cophylo$trees[[2]]$node.label[2:hp.cophylo$trees[[2]]$Nnode]
+    non_empty_indices2 <- which(nzchar(node_labels2))
+    
+    if (length(non_empty_indices2) > 0) {
+      edgelabels.cophylo(
+        node_labels2[non_empty_indices2],
+        edge=sapply((2:hp.cophylo$trees[[2]]$Nnode)[non_empty_indices2] + Ntip(hp.cophylo$trees[[2]]),
+                    function(n,e) which(e==n), e=hp.cophylo$trees[[2]]$edge[,2]),
+        frame="none", which="right", cex=opt$node_size, adj=c(0.5, -0.5))
+    }
+  }
 }
 
 # Add titles using mtext with increased line spacing to position them above the plot
-mtext(title1, side=3, line=0, adj=0.25, cex=opt$title_size, font=2, outer=TRUE)
-mtext(title2, side=3, line=0, adj=0.75, cex=opt$title_size, font=2, outer=TRUE)
+mtext(title1, side=3, line=1, adj=0.25, cex=opt$title_size, font=2, outer=TRUE)
+mtext(title2, side=3, line=1, adj=0.75, cex=opt$title_size, font=2, outer=TRUE)
 
 dev.off()
 
